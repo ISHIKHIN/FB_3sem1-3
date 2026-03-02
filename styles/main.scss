@@ -1,0 +1,189 @@
+@use 'sass:color';
+
+// Минимальные переменные
+$primary: #2563eb;
+$success: #059669;
+$danger: #dc2626;
+$white: #ffffff;
+$gray-100: #f3f4f6;
+$gray-300: #d1d5db;
+$gray-600: #4b5563;
+$gray-900: #111827;
+
+$font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+$radius: 6px;
+$space: 16px;
+
+// Базовые стили
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: $font-sans;
+  background: $gray-100;
+  color: $gray-900;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: $space;
+}
+
+// Кнопки
+.btn {
+  display: inline-flex;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: $radius;
+  border: 1px solid $gray-300;
+  background: $white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: $gray-100;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+
+  &--primary { background: $primary; color: $white; border-color: $primary; }
+  &--danger { background: $white; color: $danger; border-color: $danger; }
+  &--success { background: $success; color: $white; border-color: $success; }
+  &--outline { background: transparent; border-color: $primary; color: $primary; }
+}
+
+// Карточка товара
+.product-card {
+  background: $white;
+  border: 1px solid $gray-300;
+  border-radius: $radius;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+
+  &__image {
+    height: 200px;
+    background: $gray-100;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.3s ease;
+
+      &:hover {
+        transform: scale(1.05);
+      }
+    }
+  }
+
+  &__content {
+    padding: $space;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  &__category {
+    font-size: 12px;
+    color: $gray-600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  &__title {
+    font-size: 18px;
+    font-weight: 600;
+    color: $gray-900;
+  }
+
+  &__description {
+    font-size: 14px;
+    color: $gray-600;
+    line-height: 1.4;
+    min-height: 40px;
+  }
+
+  &__price {
+    font-size: 24px;
+    font-weight: 700;
+    color: $primary;
+    margin: 8px 0;
+  }
+
+  &__footer {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+}
+
+// Сетка
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $space;
+  margin-top: $space;
+}
+
+// Шапка
+.header {
+  background: $white;
+  border-bottom: 1px solid $gray-300;
+  padding: 12px 0;
+}
+
+// Форма
+#productForm {
+  display: grid;
+  gap: 12px;
+  max-width: 500px;
+
+  input {
+    padding: 10px 12px;
+    border: 1px solid $gray-300;
+    border-radius: $radius;
+    font-size: 14px;
+
+    &:focus {
+      outline: none;
+      border-color: $primary;
+      box-shadow: 0 0 0 2px rgba($primary, 0.1);
+    }
+  }
+}
+
+// Адаптивность
+@media (max-width: 640px) {
+  .product-card__footer {
+    flex-direction: column;
+  }
+
+  .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .products-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.product-card__image-placeholder {
+  height: 200px;
+  background: $gray-100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: $gray-600;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
+}

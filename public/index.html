@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин</title>
+    <link rel="stylesheet" href="/styles/main.css">
+</head>
+<body>
+<div class="container">
+    <h1>Мой магазин</h1>
+
+    <div style="margin: 20px 0; padding: 20px; background: white; border-radius: 8px;">
+        <h2>Добавить товар</h2>
+        <form id="productForm">
+            <input type="text" id="productName" placeholder="Название товара" required>
+            <input type="number" id="productPrice" placeholder="Цена" required>
+            <input type="text" id="productDescription" placeholder="Описание товара">
+            <button type="submit" class="btn btn--success">Добавить</button>
+        </form>
+    </div>
+
+    <div class="products-grid" id="productsGrid"></div>
+</div>
+
+<script>
+    let isLoading = false;
+
+    async function loadProducts() {
+        if (isLoading) {
+            console.log('Загрузка уже выполняется, пропускаем...');
+            return;
+        }
+
+        isLoading = true;
+        console.log('Загружаем товары...');
+
+        try {
+            const response = await fetch('/api/products');
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const products = await response.json();
+            console.log('Загружено товаров:', products.length);
+
+            const grid = document.getElementById('productsGrid');
+
+            if (products.length === 0) {
+                grid.innerHTML = '<p>Товаров пока нет</p>';
+            } else {
+                grid.innerHTML = products.map(product => `
+                    <div class="product-card">
+                        <div class="product-card__image">
+                            <img src="${product.image}"
+                                 alt="${product.name}"
+                                 onerror="this.style.display='none'; this.parentElement.innerHTML += '<div class=\'product-card__image-placeholder\'>Изображение не найдено</div>';">
+                        </div>
+                        <div class="product-card__content">
+                            <h3 class="product-card__title">${product.name}</h3>
+                            <p class="product-card__description">${product.description || 'Нет описания'}</p>
+                            <p class="product-card__price">${product.price.toLocaleString()} ₽</p>
+                            <div class="product-card__footer">
+                                <button onclick="deleteProduct(${product.id})" class="btn btn--danger">Удалить</button>
+                                <button onclick="editProduct(${product.id})" class="btn btn--outline">Редактировать</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        } catch (error) {
+            console.error('Ошибка загрузки:', error);
+            document.getElementById('productsGrid').innerHTML = '<p style="color: red;">Ошибка загрузки товаров. Проверьте соединение с сервером.</p>';
+        } finally {
+            isLoading = false;
+        }
+    }
+
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById('productName').value.trim();
+        const price = document.getElementById('productPrice').value.trim();
+        const description = document.getElementById('productDescription').value.trim();
+
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Добавление...';
+
+        try {
+            const response = await fetch('/api/products', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    name: name,
+                    price: parseFloat(price),
+                    description: description || undefined
+                    // image больше не отправляем
+                })
+            });
+
+            const responseData = await response.json();
+
+            if (response.ok) {
+                // Очищаем форму
+                document.getElementById('productName').value = '';
+                document.getElementById('productPrice').value = '';
+                document.getElementById('productDescription').value = '';
+
+                // Показываем сообщение об успехе
+                alert('Товар успешно добавлен!');
+
+                // Обновляем список товаров
+                await loadProducts();
+            } else {
+                alert(`Ошибка: ${responseData.message}`);
+            }
+        } catch (error) {
+            console.error('Ошибка добавления:', error);
+            alert('Ошибка добавления товара. Проверьте соединение с сервером.');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Добавить';
+        }
+    });
+
+    async function deleteProduct(id) {
+        if (!confirm('Удалить товар?')) return;
+
+        try {
+            const response = await fetch(`/api/products/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                alert('Товар успешно удален!');
+                await loadProducts();
+            } else {
+                const error = await response.json();
+                alert(`Ошибка: ${error.message}`);
+            }
+        } catch (error) {
+            console.error('Ошибка удаления:', error);
+            alert('Ошибка удаления товара');
+        }
+    }
+
+    async function editProduct(id) {
+        const newName = prompt('Введите новое название:');
+        if (!newName) return;
+
+        const newPrice = prompt('Введите новую цену:');
+        if (!newPrice) return;
+
+        const newDescription = prompt('Введите новое описание (или оставьте пустым):');
+
+        // Получаем текущий товар, чтобы сохранить его изображение
+        try {
+            const response = await fetch(`/api/products/${id}`);
+            const product = await response.json();
+
+            const updateData = {
+                name: newName,
+                price: parseFloat(newPrice),
+                description: newDescription || undefined
+            };
+
+            const updateResponse = await fetch(`/api/products/${id}`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(updateData)
+            });
+
+            const responseData = await updateResponse.json();
+
+            if (updateResponse.ok) {
+                alert('Товар успешно обновлен!');
+                await loadProducts();
+            } else {
+                alert(`Ошибка: ${responseData.message}`);
+            }
+        } catch (error) {
+            console.error('Ошибка редактирования:', error);
+            alert('Ошибка редактирования товара');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('Страница загружена, получаем товары...');
+        loadProducts();
+    });
+
+    window.refreshProducts = function() {
+        console.log('Ручное обновление товаров...');
+        loadProducts();
+    };
+</script>
+</body>
+</html>
